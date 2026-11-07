@@ -1,6 +1,6 @@
 [project]
 name = "qit"
-version = "0.1.0"
+version = "0.2.0"
 description = "Quantum Interference Transformer — fully quantum sequence architecture"
 requires-python = ">=3.11"
 dependencies = [
@@ -9,6 +9,7 @@ dependencies = [
     "numpy>=1.26",
     "matplotlib>=3.8",
     "scikit-learn>=1.4",
+    "tqdm>=4.66",
     "fastapi>=0.111",
     "uvicorn[standard]>=0.29",
     "anthropic>=0.25",

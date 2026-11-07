@@ -6,7 +6,7 @@ A fully quantum sequence architecture where attention emerges from amplitude int
 
 > **Central claim:** sequence intelligence can emerge from interference dynamics instead of classical attention matrices.
 
-**Status:** QIT-0 prototype — working paper published.  
+**Status:** QIT-0 published; **QIT-1 (0.2.0) in progress** — default ship target `6×3=18` qubits.  
 **Paper:** [doi.org/10.5281/zenodo.21831269](https://doi.org/10.5281/zenodo.21831269)
 
 ---
@@ -53,10 +53,13 @@ cd qit
 uv sync          # creates .venv and installs all dependencies
 ```
 
-#### 3. Train QIT-0 on the parity task
+#### 3. Train QIT-0 or QIT-1 on the parity task
 
 ```bash
-uv run python experiments/train_qit0.py
+uv run python experiments/train_qit0.py                          # QIT-0 (8q)
+uv run python experiments/train_qit1.py --profile smoke          # QIT-1 fast (12q)
+uv run python experiments/train_qit1.py --profile qit1           # QIT-1 default (18q)
+uv run python experiments/train_qit1.py --print-resource-estimate
 ```
 
 #### 4. Run the full benchmark
@@ -95,10 +98,14 @@ cd qit
 uv sync
 ```
 
-#### 3. Train QIT-0 on the parity task
+#### 3. Train QIT-0 or QIT-1 on the parity task
 
 ```powershell
 uv run python experiments/train_qit0.py
+uv run python experiments/train_qit1.py --profile smoke
+uv run python experiments/train_qit1.py --profile qit1
+uv run python experiments/train_qit1.py --profile stress   # 24q — needs ~48 GB RAM
+uv run python experiments/train_qit1.py --print-resource-estimate
 ```
 
 #### 4. Run the full benchmark
@@ -115,7 +122,7 @@ uv run uvicorn app.main:app --reload --port 8000
 
 Then open [http://localhost:8000](http://localhost:8000) in your browser.
 
-> **Note:** PyTorch on Windows does not support MPS. All computation runs on CPU, which is the same backend used on Linux/macOS for QIT (`default.qubit`), so results are identical.
+> **Note:** Prefer `pennylane-lightning` (`lightning.qubit` + adjoint) when installed; otherwise falls back to `default.qubit`. GPU Lightning needs CUDA compute ≥ 7.0.
 
 ---
 
@@ -229,13 +236,16 @@ qit/
 │   └── transformer.py          Transformer (206 params)
 │
 ├── experiments/
-│   └── train_qit0.py           QIT-0 training script
+│   ├── train_qit0.py           QIT-0 training script (8q)
+│   ├── train_qit1.py           QIT-1 profiles: smoke / qit1 / stress
+│   └── grad_variance_qit1.py   Gradient-variance probe at QIT-1 scale
 │
 ├── benchmarks/
 │   └── compare.py              QIT-0 vs all baselines
 │
 ├── results/                    Generated outputs (gitignored)
 │   ├── qit0_parity.png
+│   ├── qit1_<profile>_parity.png
 │   └── benchmark.png
 │
 ├── paper/
@@ -340,20 +350,50 @@ class Config:
 | [uv](https://docs.astral.sh/uv/) | 0.11 | Package management |
 | Python | 3.11 | Runtime |
 
-Quantum backend: `default.qubit` (PennyLane's CPU simulator). Drop-in replaceable with `lightning.qubit` for faster simulation or a real device via `qiskit.ibm` / `quantinuum.qpu`.
+Quantum backend: auto-selects `lightning.qubit` + adjoint when available, else `default.qubit`. Real devices via `qiskit.ibm` / `quantinuum.qpu` remain future work.
+
+---
+
+## QIT-1 dual-machine profiles
+
+| Profile | tokens × qubits/token | Layers | Role |
+|---------|----------------------|--------|------|
+| `smoke` | 6×2 = 12 | 2 | CI / fast iteration (Mac OK) |
+| `qit1` (default) | 6×3 = 18 | 3 | Ship target |
+| `stress` | 8×3 = 24 | 3 | Higher-RAM Windows (~48 GB) |
+
+```bash
+uv run python experiments/train_qit1.py --profile qit1 --seeds 5
+uv run python experiments/grad_variance_qit1.py --profile qit1
+uv run python experiments/train_qit1.py --print-resource-estimate
+```
+
+**Guidance:** Mac (~24 GB) → `smoke` / `qit1`. Windows high-RAM → `stress` overnight. **`8×4=32` is gated** — statevector alone is ~69 GB; do not claim 32q until a host with that headroom is measured. Scripts warn / refuse when total qubits ≥ 28 or the statevector exceeds available RAM.
 
 ---
 
 ## Roadmap
 
 - [x] QIT-0: encoding, interference attention, parity benchmark
-- [ ] QIT-1: n_tokens=6–8, n_qubits_per_token=3–4, deeper circuits
+- [ ] QIT-1: default 6×3=18q training + gradient-variance (**in progress**, v0.2.0)
 - [ ] Ablation: remove u_entangle; compare CNOT topologies (ring vs star vs linear)
 - [ ] Tasks beyond parity: XOR patterns, sequence reversal, modular arithmetic
 - [ ] Interference visualisation: amplitude distributions before/after attention
 - [ ] Real hardware: IBM Q / Quantinuum via cloud API
 - [ ] Scaling laws: parameter efficiency vs sequence length
 
+### Differentiation track (during / after QIT-1)
+
+Hardens the claim *holistic VQC interference ≠ pairwise / quantum-inspired scoring*
+against Q-Interference, Quixer, SASQuaTCh, holographic/PRISM, entanglement-entropy attention, QSANN:
+
+- [ ] Related-work contrast in the paper (name the cousins; one-line: they keep/quantise scores, QIT abandons the matrix); watch naming collision with classical “Q-Interference”
+- [ ] Classical interference baseline (phase-aware / complex mixer) on the same tasks + param budgets
+- [ ] Non-phase-aligned tasks + one pre-registered no-advantage control (parity stays the demo, not the only headline)
+- [ ] Falsify “holistic”: pairwise classical matched-params curve and/or kill-entanglement ablations
+- [ ] Primary metric = sample efficiency; optional classical complex-amp sim of the exact QIT circuit
+- [ ] Short theory note: when the QIT feature map should / should not help (kernel / effective dimension)
+
 ---
 
-*Author: Mihail Stancescu — QIT-0, 2026*
+*Author: Mihail Stancescu — QIT-0 / QIT-1, 2026*

@@ -1,0 +1,48 @@
+{
+  "config": {
+    "profile": "smoke",
+    "vocab_size": 2,
+    "n_classes": 2,
+    "n_tokens": 6,
+    "n_qubits_per_token": 2,
+    "n_layers": 2,
+    "epochs": 2,
+    "lr": 0.05,
+    "target_acc": 0.95,
+    "batch_size": 8,
+    "seed": 42,
+    "backend": null,
+    "results_dir": "results"
+  },
+  "history": {
+    "train_loss": [
+      0.6996762230992317,
+      0.6939291879534721
+    ],
+    "train_acc": [
+      0.5,
+      0.453125
+    ],
+    "test_loss": [
+      0.6938924044370651,
+      0.6931828707456589
+    ],
+    "test_acc": [
+      0.5,
+      0.5
+    ],
+    "epoch_secs": [
+      6.731883100001141,
+      6.175771799998984
+    ]
+  },
+  "summary": {
+    "total_epochs": 2,
+    "best_test_acc": 0.5,
+    "final_train_acc": 0.453125,
+    "final_test_acc": 0.5,
+    "avg_epoch_secs": 6.4538274500000625,
+    "total_secs": 12.907654900000125,
+    "n_qubits": 12
+  }
+}

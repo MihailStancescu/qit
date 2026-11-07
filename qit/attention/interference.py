@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import math
+from typing import Any
 
+import numpy as np
 import pennylane as qml
 import torch
 import torch.nn as nn
@@ -10,6 +12,27 @@ from qit.backend import get_backend
 from qit.encoding.angle import angle_encode
 from qit.layers.entangle import u_entangle
 from qit.layers.mix import u_mix
+
+
+def _resolve_c_dtype(backend: str, c_dtype: Any) -> Any | None:
+    """
+    Resolve simulator complex dtype.
+
+    Default (c_dtype=None): leave the device default (complex128 on lightning) for
+    paper-accurate runs. Pass "complex64" / np.complex64 for a faster optional path.
+    """
+    if c_dtype is None:
+        return None
+    if isinstance(c_dtype, str):
+        key = c_dtype.lower()
+        if key in {"complex64", "c64", "float32"}:
+            return np.complex64
+        if key in {"complex128", "c128", "float64"}:
+            return np.complex128
+        if key in {"auto", "default"}:
+            return None
+        raise ValueError(f"Unknown c_dtype string: {c_dtype!r}")
+    return c_dtype
 
 
 class QuantumInterferenceAttention(nn.Module):
@@ -37,6 +60,7 @@ class QuantumInterferenceAttention(nn.Module):
         diff_method: str | None = None,
         entangle_topology: str = "ring",
         n_workers: int | None = None,  # kept for API compatibility; unused
+        c_dtype: Any = None,
     ):
         super().__init__()
         self.n_tokens = n_tokens
@@ -48,6 +72,7 @@ class QuantumInterferenceAttention(nn.Module):
         detected_backend, detected_diff = get_backend()
         self._backend = backend or detected_backend
         self._diff_method = diff_method or detected_diff
+        self._c_dtype = _resolve_c_dtype(self._backend, c_dtype)
 
         # Trainable parameters registered directly with PyTorch.
         # Uniform init over [-π, π] covers the full rotation space.
@@ -71,7 +96,10 @@ class QuantumInterferenceAttention(nn.Module):
         entangle_topology = self.entangle_topology
         n_layers = self.n_layers
 
-        dev = qml.device(self._backend, wires=n_qubits)
+        dev_kwargs: dict[str, Any] = {"wires": n_qubits}
+        if self._c_dtype is not None and str(self._backend).startswith("lightning"):
+            dev_kwargs["c_dtype"] = self._c_dtype
+        dev = qml.device(self._backend, **dev_kwargs)
 
         @qml.qnode(dev, interface="torch", diff_method=self._diff_method)
         def _circuit(inputs, weights_attention, weights_mix):
@@ -139,5 +167,6 @@ class QuantumInterferenceAttention(nn.Module):
             f"n_layers={self.n_layers}, "
             f"backend={self._backend!r}, "
             f"diff={self._diff_method!r}, "
+            f"c_dtype={getattr(self._c_dtype, '__name__', self._c_dtype)!r}, "
             f"n_parameters={self.n_parameters})"
         )

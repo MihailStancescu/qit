@@ -14,12 +14,24 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import torch
 import torch.nn as nn
+from tqdm import tqdm
 
 # Make `tasks` importable when running as a script from any working directory.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from qit import QIT
 from tasks.parity import make_full_parity_loaders, make_memorization_loaders, make_parity_loaders
+
+
+def _fmt_duration(seconds: float) -> str:
+    seconds = max(0, int(round(seconds)))
+    h, rem = divmod(seconds, 3600)
+    m, s = divmod(rem, 60)
+    if h:
+        return f"{h}h{m:02d}m{s:02d}s"
+    if m:
+        return f"{m}m{s:02d}s"
+    return f"{s}s"
 
 
 # ── Config ────────────────────────────────────────────────────────────────────
@@ -55,15 +67,16 @@ class Config:
 
 # ── Evaluation ────────────────────────────────────────────────────────────────
 
-def evaluate(model: QIT, loader, loss_fn) -> tuple[float, float]:
+def evaluate(model: QIT, loader, loss_fn, *, desc: str = "eval") -> tuple[float, float]:
     """Returns (avg_loss, accuracy) over the loader. No gradient tracking."""
     model.eval()
     total_loss, correct, total = 0.0, 0, 0
-    for x, y in loader:
-        logits = model(x)
-        total_loss += loss_fn(logits, y).item() * len(y)
-        correct    += (logits.argmax(dim=1) == y).sum().item()
-        total      += len(y)
+    with torch.no_grad():
+        for x, y in tqdm(loader, desc=f"  {desc}", leave=False, unit="batch", dynamic_ncols=True):
+            logits = model(x)
+            total_loss += loss_fn(logits, y).item() * len(y)
+            correct    += (logits.argmax(dim=1) == y).sum().item()
+            total      += len(y)
     model.train()
     return total_loss / total, correct / total
 
@@ -117,16 +130,27 @@ def train(cfg: Config) -> tuple[QIT, dict]:
     }
 
     # Print header
-    cols = f"{'Epoch':>6}  {'Train Loss':>10}  {'Train Acc':>9}  {'Test Loss':>9}  {'Test Acc':>8}  {'LR':>8}  {'Time':>5}"
+    cols = (
+        f"{'Epoch':>6}  {'Train Loss':>10}  {'Train Acc':>9}  "
+        f"{'Test Loss':>9}  {'Test Acc':>8}  {'LR':>8}  {'Time':>8}  {'ETA':>8}"
+    )
     print(cols)
     print("─" * len(cols))
 
-    for epoch in range(1, cfg.epochs + 1):
+    epoch_bar = tqdm(range(1, cfg.epochs + 1), desc="epochs", unit="ep", dynamic_ncols=True)
+    for epoch in epoch_bar:
         t0 = time.perf_counter()
         model.train()
 
         ep_loss, ep_correct, ep_total = 0.0, 0, 0
-        for x, y in train_loader:
+        batch_bar = tqdm(
+            train_loader,
+            desc=f"  train ep{epoch}/{cfg.epochs}",
+            leave=False,
+            unit="batch",
+            dynamic_ncols=True,
+        )
+        for x, y in batch_bar:
             optimizer.zero_grad()
             logits = model(x)
             loss   = loss_fn(logits, y)
@@ -136,10 +160,17 @@ def train(cfg: Config) -> tuple[QIT, dict]:
             ep_loss    += loss.item() * len(y)
             ep_correct += (logits.argmax(dim=1) == y).sum().item()
             ep_total   += len(y)
+            batch_bar.set_postfix(
+                loss=f"{loss.item():.3f}",
+                acc=f"{ep_correct / ep_total:.3f}",
+                refresh=False,
+            )
 
         train_loss = ep_loss / ep_total
         train_acc  = ep_correct / ep_total
-        test_loss, test_acc = evaluate(model, test_loader, loss_fn)
+        test_loss, test_acc = evaluate(
+            model, test_loader, loss_fn, desc=f"eval  ep{epoch}/{cfg.epochs}"
+        )
         scheduler.step(test_acc)
         elapsed = time.perf_counter() - t0
 
@@ -149,14 +180,25 @@ def train(cfg: Config) -> tuple[QIT, dict]:
         history["test_acc"].append(test_acc)
         history["epoch_secs"].append(elapsed)
 
+        avg_ep = sum(history["epoch_secs"]) / len(history["epoch_secs"])
+        eta = avg_ep * (cfg.epochs - epoch)
         current_lr = optimizer.param_groups[0]["lr"]
-        print(
+        tqdm.write(
             f"{epoch:>6}  {train_loss:>10.4f}  {train_acc:>9.4f}  "
-            f"{test_loss:>9.4f}  {test_acc:>8.4f}  {current_lr:>8.4f}  {elapsed:>4.1f}s"
+            f"{test_loss:>9.4f}  {test_acc:>8.4f}  {current_lr:>8.4f}  "
+            f"{_fmt_duration(elapsed):>8}  {_fmt_duration(eta):>8}"
+        )
+        epoch_bar.set_postfix(
+            train=f"{train_acc:.3f}",
+            test=f"{test_acc:.3f}",
+            eta=_fmt_duration(eta),
+            refresh=False,
         )
 
         if train_acc >= cfg.target_acc and test_acc >= cfg.target_acc:
-            print(f"\nTarget accuracy {cfg.target_acc:.0%} reached — stopping at epoch {epoch}.")
+            tqdm.write(
+                f"\nTarget accuracy {cfg.target_acc:.0%} reached — stopping at epoch {epoch}."
+            )
             break
 
     return model, history

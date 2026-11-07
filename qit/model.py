@@ -9,7 +9,7 @@ from qit.measurement import ClassicalDecoder
 
 class QIT(nn.Module):
     """
-    QIT-0: Quantum Interference Transformer (prototype).
+    Quantum Interference Transformer.
 
     Full pipeline:
         token_ids ──► Embedding ──► [angle features]
@@ -19,8 +19,9 @@ class QIT(nn.Module):
     The hidden state is fully quantum throughout the attention block.
     Classical processing only at the input embedding and output decoding.
 
-    Default config for the parity benchmark:
-        vocab_size=2, n_classes=2, n_tokens=4, n_qubits_per_token=2, n_layers=2
+    Size labels (config-aware):
+        QIT-0 — small prototype (≤4 tokens × ≤2 qubits/token), parity paper default
+        QIT-1 — scaled configs (e.g. 6×3=18 qubits default ship target)
     """
 
     def __init__(
@@ -30,24 +31,27 @@ class QIT(nn.Module):
         n_tokens: int = 4,
         n_qubits_per_token: int = 2,
         n_layers: int = 2,
-        backend: str = "default.qubit",
+        backend: str | None = None,
         entangle_topology: str = "ring",
+        c_dtype=None,
     ):
         super().__init__()
         self.n_tokens = n_tokens
         self.n_qubits_per_token = n_qubits_per_token
+        self.n_layers = n_layers
         self.n_qubits = n_tokens * n_qubits_per_token
 
         # Classical input → angle-space features
         self.embedding = nn.Embedding(vocab_size, n_qubits_per_token)
 
-        # Fully quantum attention block
+        # Fully quantum attention block (backend=None → auto lightning/default)
         self.attention = QuantumInterferenceAttention(
             n_tokens=n_tokens,
             n_qubits_per_token=n_qubits_per_token,
             n_layers=n_layers,
             backend=backend,
             entangle_topology=entangle_topology,
+            c_dtype=c_dtype,
         )
 
         # Quantum measurement results → class logits
@@ -84,6 +88,13 @@ class QIT(nn.Module):
     # ── utilities ─────────────────────────────────────────────────────────────
 
     @property
+    def variant(self) -> str:
+        """Config-aware model label: QIT-0 (paper prototype) vs QIT-1 (scaled)."""
+        if self.n_tokens <= 4 and self.n_qubits_per_token <= 2:
+            return "QIT-0"
+        return "QIT-1"
+
+    @property
     def n_parameters(self) -> int:
         return sum(p.numel() for p in self.parameters())
 
@@ -98,9 +109,10 @@ class QIT(nn.Module):
     def __repr__(self) -> str:
         pb = self.parameter_breakdown()
         lines = [
-            "QIT-0(",
+            f"{self.variant}(",
             f"  vocab={self.embedding.num_embeddings}  "
-            f"n_tokens={self.n_tokens}  n_qubits={self.n_qubits}",
+            f"n_tokens={self.n_tokens}  n_qubits_per_token={self.n_qubits_per_token}  "
+            f"n_qubits={self.n_qubits}  n_layers={self.n_layers}",
             f"  params: embedding={pb['embedding']}  "
             f"attention={pb['attention']}  decoder={pb['decoder']}  "
             f"total={pb['total']}",

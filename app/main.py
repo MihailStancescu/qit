@@ -58,7 +58,7 @@ UPLOAD_DIR.mkdir(exist_ok=True)
 
 # ── App setup ─────────────────────────────────────────────────────────────────
 
-app = FastAPI(title="QIT — Quantum Interference Transformer", version="0.1.0")
+app = FastAPI(title="QIT — Quantum Interference Transformer", version="0.2.0")
 
 STATIC_DIR = Path(__file__).parent / "static"
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")

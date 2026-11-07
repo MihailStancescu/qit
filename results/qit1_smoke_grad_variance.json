@@ -1,0 +1,12 @@
+{
+  "n_samples": 10,
+  "n_tokens": 6,
+  "n_qubits_per_token": 2,
+  "n_layers": 2,
+  "n_qubits": 12,
+  "n_params": 72,
+  "mean": -5.9475437297843806e-05,
+  "std": 0.004014693960838844,
+  "variance": 1.6117767599195887e-05,
+  "abs_mean": 0.002920712408951292
+}

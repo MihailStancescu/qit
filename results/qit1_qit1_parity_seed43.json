@@ -1,0 +1,61 @@
+{
+  "config": {
+    "profile": "qit1",
+    "vocab_size": 2,
+    "n_classes": 2,
+    "n_tokens": 6,
+    "n_qubits_per_token": 3,
+    "n_layers": 3,
+    "epochs": 60,
+    "lr": 0.05,
+    "target_acc": 0.95,
+    "batch_size": 8,
+    "seed": 43,
+    "backend": null,
+    "results_dir": "results",
+    "mirror_eval": false,
+    "eval_every": 1,
+    "c_dtype": null
+  },
+  "history": {
+    "train_loss": [
+      0.7008299753069878,
+      0.6932977586984634,
+      0.6786616519093513,
+      0.4569365680217743
+    ],
+    "train_acc": [
+      0.5,
+      0.5,
+      0.609375,
+      1.0
+    ],
+    "test_loss": [
+      0.6917033642530441,
+      0.6886271014809608,
+      0.6219281554222107,
+      0.2012672033160925
+    ],
+    "test_acc": [
+      0.5,
+      0.5,
+      1.0,
+      1.0
+    ],
+    "epoch_secs": [
+      579.6104160000032,
+      575.1471123999945,
+      573.1757074999987,
+      574.0897719999994
+    ]
+  },
+  "summary": {
+    "total_epochs": 4,
+    "best_test_acc": 1.0,
+    "final_train_acc": 1.0,
+    "final_test_acc": 1.0,
+    "avg_epoch_secs": 575.5057519749989,
+    "total_secs": 2302.0230078999957,
+    "n_qubits": 18
+  }
+}
