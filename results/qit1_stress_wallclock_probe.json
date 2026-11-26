@@ -1,0 +1,48 @@
+{
+  "profile": "stress",
+  "status": "incomplete_wallclock_probe",
+  "claim": "no_24q_convergence",
+  "config": {
+    "n_tokens": 8,
+    "n_qubits_per_token": 3,
+    "n_layers": 3,
+    "n_qubits": 24,
+    "n_params": 296,
+    "epochs_planned": 40,
+    "lr": 0.05,
+    "batch_size": 8,
+    "n_inputs": 256,
+    "train_batches_per_epoch": 32,
+    "eval_batches_per_epoch": 32,
+    "backend": "lightning.qubit",
+    "diff_method": "adjoint",
+    "dtype": "complex128",
+    "seed": 42
+  },
+  "resource_estimate": {
+    "statevector_gb": 0.268,
+    "est_training_peak_gb": 2.147,
+    "machine_ram_gb": 51.4,
+    "fits_statevector": true,
+    "fits_training_estimate": true
+  },
+  "observed": {
+    "epoch": 1,
+    "phase": "train",
+    "batches_completed": 8,
+    "batches_total": 32,
+    "elapsed_h": 11.6,
+    "eta_remaining_train_half_epoch_h": 31.8,
+    "seconds_per_batch": 4770,
+    "running_acc": 0.469,
+    "running_loss": 0.73,
+    "host_note": "Serial lightning.qubit batch path; RAM not the bottleneck."
+  },
+  "extrapolation": {
+    "full_epoch_train_plus_eval_days": "2-3",
+    "method": "seconds_per_batch * 64 batches (32 train + 32 eval)"
+  },
+  "figures": [
+    "results/qit1_convergence_wallclock.png"
+  ]
+}

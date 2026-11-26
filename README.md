@@ -243,9 +243,14 @@ qit/
 ├── benchmarks/
 │   └── compare.py              QIT-0 vs all baselines
 │
-├── results/                    Generated outputs (gitignored)
+├── scripts/
+│   └── plot_qit1_figures.py    Regenerate QIT-1 summary figures from results/
+│
+├── results/                    Experiment outputs (tracked when cited)
 │   ├── qit0_parity.png
-│   ├── qit1_<profile>_parity.png
+│   ├── qit1_<profile>_parity*.json/png
+│   ├── qit1_18q_*.png          QIT-1 paper summary figures
+│   ├── qit1_stress_wallclock_probe.json
 │   └── benchmark.png
 │
 ├── paper/
