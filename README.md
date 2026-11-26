@@ -6,7 +6,7 @@ A fully quantum sequence architecture where attention emerges from amplitude int
 
 > **Central claim:** sequence intelligence can emerge from interference dynamics instead of classical attention matrices.
 
-**Status:** QIT-0 published; **QIT-1 (0.2.0) in progress** — default ship target `6×3=18` qubits.  
+**Status:** QIT-0 published; **QIT-1 preliminary** shipped in code **v0.2.0** / paper **v0.3** — default `6×3=18` qubits (5/5 seeds).  
 **Paper:** [doi.org/10.5281/zenodo.21831269](https://doi.org/10.5281/zenodo.21831269)
 
 ---
@@ -373,14 +373,15 @@ uv run python experiments/grad_variance_qit1.py --profile qit1
 uv run python experiments/train_qit1.py --print-resource-estimate
 ```
 
-**Guidance:** Mac (~24 GB) → `smoke` / `qit1`. Windows high-RAM → `stress` overnight. **`8×4=32` is gated** — statevector alone is ~69 GB; do not claim 32q until a host with that headroom is measured. Scripts warn / refuse when total qubits ≥ 28 or the statevector exceeds available RAM.
+**Guidance:** Mac (~24 GB) → `smoke` / `qit1`. **`stress` (24q)** fits in ~48–51 GB RAM but is wall-clock gated (~1.3 h/batch under serial Lightning; see `results/qit1_stress_wallclock_probe.json`) — not a practical multi-epoch overnight run. **`8×4=32` is gated** — statevector alone is ~69 GB. Scripts warn / refuse when total qubits ≥ 28 or the statevector exceeds available RAM.
 
 ---
 
 ## Roadmap
 
 - [x] QIT-0: encoding, interference attention, parity benchmark
-- [ ] QIT-1: default 6×3=18q training + gradient-variance (**in progress**, v0.2.0)
+- [x] QIT-1 preliminary (code **v0.2.0** / paper **v0.3**): 6×3=18q multi-seed train, gradient-variance, 24q wall-clock probe, summary figures
+- [ ] QIT-1 complete: multi-seed classical baselines (MLP / GRU / Transformer) at `n_tokens=6`
 - [ ] Ablation: remove u_entangle; compare CNOT topologies (ring vs star vs linear)
 - [ ] Tasks beyond parity: XOR patterns, sequence reversal, modular arithmetic
 - [ ] Interference visualisation: amplitude distributions before/after attention
@@ -398,6 +399,16 @@ against Q-Interference, Quixer, SASQuaTCh, holographic/PRISM, entanglement-entro
 - [ ] Falsify “holistic”: pairwise classical matched-params curve and/or kill-entanglement ablations
 - [ ] Primary metric = sample efficiency; optional classical complex-amp sim of the exact QIT circuit
 - [ ] Short theory note: when the QIT feature map should / should not help (kernel / effective dimension)
+
+---
+
+## Versions
+
+| Component | Version | Notes |
+|-----------|---------|--------|
+| **Code** (`pyproject.toml`) | **0.2.0** | QIT-1 train/grad-var scripts, profiles, cited `results/` |
+| **Working paper** (Zenodo) | **0.3** | Preliminary QIT-1 §7.1 addendum; concept DOI [10.5281/zenodo.21831269](https://doi.org/10.5281/zenodo.21831269) |
+| QIT-0 paper baseline | 0.2 | Prior Zenodo release (4-bit parity multi-seed tables) |
 
 ---
 
